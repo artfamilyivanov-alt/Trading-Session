@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Sessions</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Montserrat:wght@400;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #F5C842; --bg: #0E0E0E; --surface: #161616;
+    --border: #2A2A2A; --text: #F0EDE6; --muted: #6B6B6B;
+    --green: #3DBA7A; --red: #E05555;
+  }
+  body {
+    background: transparent; color: var(--text);
+    font-family: 'Montserrat', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px 40px;
+  }
+  .wrap { width: 100%; max-width: 100%; }
+  .clocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .clock-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 14px; text-align: center;
+    transition: border-color 0.3s;
+  }
+  .clock-card.open { border-color: rgba(61,186,122,0.3); }
+  .session-name {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px;
+  }
+  .clock-card.open .session-name { color: var(--gold); }
+  .time {
+    font-family: 'Montserrat', sans-serif; font-size: 26px; font-weight: 700;
+    color: var(--text); letter-spacing: 2px; margin-bottom: 6px;
+    line-height: 1;
+  }
+  .timezone {
+    font-size: 9px; color: var(--muted); font-family: 'Space Mono', monospace;
+    margin-bottom: 10px; letter-spacing: 0.08em;
+  }
+  .status {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px; font-size: 9px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .status.open { background: rgba(61,186,122,0.12); color: var(--green); }
+  .status.closed { background: rgba(107,107,107,0.12); color: var(--muted); }
+  .status-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: currentColor;
+  }
+  .status.open .status-dot { animation: pulse 1.5s infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.3; }
+  }
+  .hours {
+    font-size: 9px; color: var(--muted); font-family: 'Space Mono', monospace;
+    margin-top: 8px; letter-spacing: 0.05em;
+  }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="clocks">
+    <div class="clock-card" id="london-card">
+      <div class="session-name">London</div>
+      <div class="time" id="london-time">--:--:--</div>
+      <div class="timezone">UTC+1 / BST</div>
+      <div class="status closed" id="london-status">
+        <div class="status-dot"></div>
+        <span id="london-status-text">Closed</span>
+      </div>
+      <div class="hours">08:00 – 17:00 UTC</div>
+    </div>
+    <div class="clock-card" id="newyork-card">
+      <div class="session-name">New York</div>
+      <div class="time" id="newyork-time">--:--:--</div>
+      <div class="timezone">UTC-4 / EDT</div>
+      <div class="status closed" id="newyork-status">
+        <div class="status-dot"></div>
+        <span id="newyork-status-text">Closed</span>
+      </div>
+      <div class="hours">13:00 – 22:00 UTC</div>
+    </div>
+    <div class="clock-card" id="tokyo-card">
+      <div class="session-name">Tokyo</div>
+      <div class="time" id="tokyo-time">--:--:--</div>
+      <div class="timezone">UTC+9 / JST</div>
+      <div class="status closed" id="tokyo-status">
+        <div class="status-dot"></div>
+        <span id="tokyo-status-text">Closed</span>
+      </div>
+      <div class="hours">00:00 – 09:00 UTC</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function formatTime(date, offsetHours) {
+    const utc = date.getTime() + date.getTimezoneOffset() * 60000;
+    const local = new Date(utc + offsetHours * 3600000);
+    return `${pad(local.getHours())}:${pad(local.getMinutes())}:${pad(local.getSeconds())}`;
+  }
+
+  function isOpen(utcHour, utcMin, openHour, closeHour) {
+    const totalMins = utcHour * 60 + utcMin;
+    return totalMins >= openHour * 60 && totalMins < closeHour * 60;
+  }
+
+  function setStatus(cardId, statusId, statusTextId, open) {
+    const card = document.getElementById(cardId);
+    const status = document.getElementById(statusId);
+    const text = document.getElementById(statusTextId);
+    if (open) {
+      card.classList.add('open');
+      status.className = 'status open';
+      text.textContent = 'Open';
+    } else {
+      card.classList.remove('open');
+      status.className = 'status closed';
+      text.textContent = 'Closed';
+    }
+  }
+
+  function tick() {
+    const now = new Date();
+    const utcH = now.getUTCHours();
+    const utcM = now.getUTCMinutes();
+
+    document.getElementById('london-time').textContent = formatTime(now, 1);
+    document.getElementById('newyork-time').textContent = formatTime(now, -4);
+    document.getElementById('tokyo-time').textContent = formatTime(now, 9);
+
+    // London: 08:00 - 17:00 UTC
+    setStatus('london-card', 'london-status', 'london-status-text', isOpen(utcH, utcM, 8, 17));
+    // New York: 13:00 - 22:00 UTC
+    setStatus('newyork-card', 'newyork-status', 'newyork-status-text', isOpen(utcH, utcM, 13, 22));
+    // Tokyo: 00:00 - 09:00 UTC
+    setStatus('tokyo-card', 'tokyo-status', 'tokyo-status-text', isOpen(utcH, utcM, 0, 9));
+
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
